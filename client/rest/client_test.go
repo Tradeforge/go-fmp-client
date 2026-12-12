@@ -265,3 +265,48 @@ func TestUnknownAPIKeyValueIsStillRedacted(t *testing.T) {
 	assert.NotContains(t, logs.String(), overrideKey)
 	assert.NotContains(t, err.Error(), overrideKey)
 }
+
+// A transport failure is returned to the caller, which owns its severity.
+// Resty also reports the final failure through Logger.Errorf; logging that at
+// ERROR turned a failure the caller handled (a best-effort prewarm with a
+// deadline) into a paging exception event (BE-1647).
+func TestReturnedTransportFailureIsNotLoggedAtError(t *testing.T) {
+	t.Parallel()
+
+	for name, setup := range map[string]func(t *testing.T) (string, context.Context){
+		"unreachable": func(t *testing.T) (string, context.Context) {
+			t.Helper()
+			return unreachableBaseURL(t), context.Background()
+		},
+		"deadline exceeded": func(t *testing.T) (string, context.Context) {
+			t.Helper()
+			release := make(chan struct{})
+			srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+				select {
+				case <-release:
+				case <-r.Context().Done():
+				}
+			}))
+			t.Cleanup(srv.Close)
+			t.Cleanup(func() { close(release) })
+			ctx, cancel := context.WithTimeout(context.Background(), testRequestTimeout)
+			t.Cleanup(cancel)
+			return srv.URL, ctx
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			baseURL, ctx := setup(t)
+			c, logs := newTestClient(t, baseURL)
+
+			var response map[string]any
+			_, err := c.CallURL(ctx, http.MethodGet, testPath, &response)
+			require.Error(t, err, "the caller must still receive the failure")
+
+			assert.NotContains(t, logs.String(), "level=ERROR")
+			assert.Contains(t, logs.String(), "level=WARN", "the failure must still be logged")
+			assert.NotContains(t, logs.String(), testAPIKey)
+		})
+	}
+}

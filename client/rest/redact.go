@@ -139,3 +139,17 @@ func (l *restyLogger) Warnf(format string, v ...any) {
 func (l *restyLogger) Debugf(format string, v ...any) {
 	l.logger.Debug(l.redactor.redact(fmt.Sprintf(format, v...)))
 }
+
+// requestLogger is the logger a request carries. Resty reports a request's
+// final failure through Errorf and then returns the same error to the caller,
+// so the caller owns its severity: a best-effort call with a deadline must not
+// become an error event (BE-1647). The client keeps restyLogger, so resty's
+// client-level Errorf calls, which report failures nothing returns, stay at
+// ERROR.
+type requestLogger struct {
+	*restyLogger
+}
+
+func (l *requestLogger) Errorf(format string, v ...any) {
+	l.Warnf(format, v...)
+}

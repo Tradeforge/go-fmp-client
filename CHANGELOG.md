@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- A request's final transport failure (connection refused, `context deadline exceeded`) was logged at ERROR by resty and also returned to the caller. A caller that handled it, such as a best-effort prewarm with a deadline, still produced an error event (BE-1647). The library now logs it at WARN, and the caller decides how severe the returned error is. Client-level resty errors, which are never returned, stay at ERROR.
+
 ## [0.19.2] - 2026-10-30
 
 ### Fixed
