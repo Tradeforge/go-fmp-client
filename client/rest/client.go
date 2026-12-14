@@ -146,6 +146,7 @@ func (c *Client) CallURL(ctx context.Context, method, uri string, response any, 
 
 func (c *Client) newRequest(ctx context.Context, options *model.RequestOptions, response any, scheduled bool) (*resty.Request, error) {
 	req := c.HTTP.R().SetContext(ctx)
+	req.SetLogger(&requestLogger{restyLogger: &restyLogger{logger: c.logger, redactor: c.redactor}})
 	if scheduled {
 		// Retry policy is request-local; never mutate the shared Resty client.
 		req.AddRetryCondition(func(*resty.Response, error) bool { return false })
