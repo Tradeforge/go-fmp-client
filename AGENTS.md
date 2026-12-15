@@ -20,14 +20,14 @@ make vet           # go vet ./...
 make test          # go test ./... -cover (runs generate + lint first)
 make lint          # golangci-lint run (runs generate first)
 make generate      # go generate ./...
-go test ./pkg/types/ -run TestRangeContains  # run a single test
+go test ./pkg/types/ -run TestParseRange52w  # run a single test
 ```
 
 ## Architecture
 
 **`market/`** - Domain-specific API clients, each embedding `*rest.Client`:
 - `fmp.go` - `HTTPClient` (composes all domain clients) and `WebsocketClient`
-- `ticker.go`, `quote.go`, `news.go`, `event.go`, `clock.go`, `disclosure.go`, `analysis.go` - individual domain clients (e.g., `TickerClient`, `QuoteClient`)
+- `ticker.go`, `quote.go`, `news.go`, `event.go`, `clock.go`, `disclosure.go`, `analysis.go`, `index.go` - individual domain clients (e.g., `TickerClient`, `QuoteClient`)
 
 **`client/rest/`** - Generic REST client built on `go-resty`. Handles request execution, error parsing, retries, and query param encoding. API key is passed as `apikey` query param.
 
@@ -35,7 +35,7 @@ go test ./pkg/types/ -run TestRangeContains  # run a single test
 
 **`encoder/`** - URL encoder using `go-playground/form`. Encodes path params (`:param` placeholders) and query params from struct tags.
 
-**`pkg/types/`** - Custom types for JSON deserialization: `Date`, `DateTime`, `TimeHHMM`, `ThousandSeparatedNumeric[T]`, `Range[T]`, `FlexibleBool`, `Empty`.
+**`pkg/types/`** - Custom types for JSON deserialization: `Date`, `DateTime`, `TimeHHMM`, `ThousandSeparatedNumeric[T]`, `Range52w`, `Bool`, `EmptyOr[T]`, `UnixTimestamp`.
 
 **`errors/`** - Custom error types.
 
