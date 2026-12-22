@@ -92,6 +92,9 @@ func (h *mappedHolidays) UnmarshalJSON(data []byte) error {
 
 	holidays := mappedHolidays{"year": year}
 	for date, raw := range fields {
+		if _, err := time.Parse(time.DateOnly, date); err != nil {
+			return errors.New("invalid exchange holiday date")
+		}
 		var name string
 		if err := json.Unmarshal(raw, &name); err != nil || strings.TrimSpace(name) == "" {
 			return fmt.Errorf("invalid holiday name for %q", date)

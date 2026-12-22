@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -75,6 +76,16 @@ func TestGetExchangeHolidaysLocal(t *testing.T) {
 		{name: "zero year", entries: `[{"year":0}]`, wantErr: "year"},
 		{name: "negative year", entries: `[{"year":-1}]`, wantErr: "year"},
 		{name: "overflowing year", entries: `[{"year":9223372036854775808}]`, wantErr: "year"},
+		{
+			name:    "impossible date",
+			entries: `[{"year":2026,"2026-01-01":"New Year's Day"},{"year":2026,"2026-02-30":"Holiday"}]`,
+			wantErr: "holiday date",
+		},
+		{
+			name:    "malformed date",
+			entries: `[{"year":2026,"2026-01-01":"New Year's Day"},{"year":2026,"2026-2-03":"Holiday"}]`,
+			wantErr: "holiday date",
+		},
 		{name: "null name", entries: `[{"year":2026,"2026-01-01":null}]`, wantErr: "holiday name"},
 		{name: "numeric name", entries: `[{"year":2026,"2026-01-01":42}]`, wantErr: "holiday name"},
 		{name: "blank name", entries: `[{"year":2026,"2026-01-01":" "}]`, wantErr: "holiday name"},
@@ -107,6 +118,10 @@ func TestGetExchangeHolidaysLocal(t *testing.T) {
 			}
 			require.NoError(t, err)
 			assert.ElementsMatch(t, tt.want, got)
+			for _, holiday := range got {
+				assert.Equal(t, string(holiday.Date), holiday.Date.Time().Format(time.DateOnly))
+				assert.Equal(t, string(holiday.Date), holiday.Date.String())
+			}
 		})
 	}
 }
