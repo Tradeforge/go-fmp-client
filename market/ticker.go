@@ -43,10 +43,6 @@ func (tc *TickerClient) GetCompanyProfile(ctx context.Context, params *model.Get
 		return nil, err
 	}
 	if len(res) == 0 {
-		// Return empty response if no data is returned.
-		// Since we're using FMP for the stock profile but the stock assets are managed by Alpaca,
-		// it might happen that some stocks are not available in FMP. For that reason, we don't want to
-		// return an error if no data is found.
 		return &model.GetCompanyProfileResponse{
 			Symbol: params.Symbol,
 		}, nil
@@ -60,15 +56,12 @@ func (tc *TickerClient) BulkGetCompanyProfile(ctx context.Context, params *model
 		http.MethodGet,
 		BulkGetCompanyProfilePath,
 		params,
-		// No response means the original response will be returned as is.
 		nil,
-		// We need to ignore the bad request status code because the API returns a 400 status code when there is no more data to fetch.
 		append(opts, model.WithContentType("text/csv"), model.WithIgnoredErrorStatusCodes(http.StatusBadRequest))...)
 	if err != nil {
 		return nil, err
 	}
 	if r.StatusCode() == http.StatusBadRequest {
-		// Return empty response if no data is returned. FMP sends a 400 status code when there is no more data to fetch.
 		return []model.BulkCompanyProfileResponse{}, nil
 	}
 	csvReader := csv.NewReader(bytes.NewReader(r.Body()))

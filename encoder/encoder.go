@@ -9,14 +9,12 @@ import (
 	"github.com/go-playground/validator/v10"
 )
 
-// Encoder defines a path and query param encoder that plays nicely with the Polygon REST API.
 type Encoder struct {
 	validate     *validator.Validate
 	pathEncoder  *form.Encoder
 	queryEncoder *form.Encoder
 }
 
-// New returns a new path and query param encoder.
 func New() *Encoder {
 	return &Encoder{
 		validate:     validator.New(),
@@ -25,7 +23,6 @@ func New() *Encoder {
 	}
 }
 
-// EncodeParams encodes path and query params and returns a valid request URI.
 func (e *Encoder) EncodeParams(path string, params any) (string, error) {
 	if err := e.validateParams(params); err != nil {
 		return path, err
@@ -67,7 +64,7 @@ func (e *Encoder) encodePath(uri string, params any) (string, error) {
 
 	pathParams := map[string]string{}
 	for k, v := range val {
-		pathParams[k] = v[0] // only accept the first one for a given key
+		pathParams[k] = v[0]
 	}
 
 	for k, v := range pathParams {
@@ -93,11 +90,6 @@ func newEncoder(tag string) *form.Encoder {
 	e := form.NewEncoder()
 	e.SetMode(form.ModeExplicit)
 	e.SetTagName(tag)
-
-	// NOTE: To register a custom type func, use similar to the following:
-	// e.RegisterCustomTypeFunc(func(x any) ([]string, error) {
-	// 	return []string{fmt.Sprint(time.Time(x.(models.Time)).Format("2006-01-02T15:04:05.000Z"))}, nil
-	// }, models.Time{})
 
 	return e
 }

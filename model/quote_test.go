@@ -11,16 +11,9 @@ import (
 	"go.tradeforge.dev/fmp/pkg/types"
 )
 
-// TestTickerQuote_UnmarshalJSON_Timestamp pins BE-476: FMP started serialising
-// the quote timestamp as a fractional number, which made every
-// syncExchangePrices invocation fail to unmarshal. Both the fractional and the
-// integral form have to decode, and the decoded value has to be the whole
-// second the quote fell in.
 func TestTickerQuote_UnmarshalJSON_Timestamp(t *testing.T) {
 	tests := []struct {
-		name string
-		// rawTimestamp is spliced into the quote payload verbatim, so each case
-		// exercises the real struct rather than the type in isolation.
+		name         string
 		rawTimestamp string
 		want         types.UnixTimestamp
 		wantErrMsg   string
@@ -30,8 +23,6 @@ func TestTickerQuote_UnmarshalJSON_Timestamp(t *testing.T) {
 			rawTimestamp: `1768692032`,
 			want:         1768692032,
 		},
-		// The three fractional payloads below are verbatim production values
-		// taken from the Sentry issue (TRADEFORGE-API-J).
 		{
 			name:         "success:fractional-epoch-three-decimals",
 			rawTimestamp: `1768692032.131`,
@@ -63,16 +54,11 @@ func TestTickerQuote_UnmarshalJSON_Timestamp(t *testing.T) {
 			want:         -86400,
 		},
 		{
-			// Flooring, not truncation toward zero: -86399.5 sits inside the
-			// second that starts at -86400, so that is the second it decodes
-			// to. Truncating would push it forward into the next one.
 			name:         "success:negative-fractional-epoch",
 			rawTimestamp: `-86399.5`,
 			want:         -86400,
 		},
 		{
-			// The plain int64 this type replaced also decoded null to zero;
-			// keeping that avoids turning a sparse field into a batch failure.
 			name:         "success:null-decodes-to-zero",
 			rawTimestamp: `null`,
 			want:         0,
@@ -120,9 +106,6 @@ func TestTickerQuote_UnmarshalJSON_Timestamp(t *testing.T) {
 	}
 }
 
-// TestTickerQuote_MarshalJSON_TimestampRoundTrip proves a decoded fractional
-// timestamp is re-emitted as the whole second, so anything that persists or
-// forwards a TickerQuote keeps the wire format the plain int64 produced.
 func TestTickerQuote_MarshalJSON_TimestampRoundTrip(t *testing.T) {
 	var quote TickerQuote
 	require.NoError(t, json.Unmarshal([]byte(`{"symbol":"AAPL","timestamp":1768692032.131}`), &quote))
@@ -136,8 +119,6 @@ func TestTickerQuote_MarshalJSON_TimestampRoundTrip(t *testing.T) {
 	assert.Equal(t, quote.Timestamp, decoded.Timestamp)
 }
 
-// TestUnixTimestamp_Time proves the decoded second is the one the fractional
-// payload named, rather than merely a value that parsed.
 func TestUnixTimestamp_Time(t *testing.T) {
 	var quote TickerQuote
 	require.NoError(t, json.Unmarshal([]byte(`{"timestamp":1768692032.131}`), &quote))

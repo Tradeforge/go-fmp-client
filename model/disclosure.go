@@ -79,13 +79,12 @@ func (r *FinancialDisclosureRangeAmount) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &s); err != nil {
 		return err
 	}
-	r.Range = strings.ReplaceAll(s, " ", "")       // Remove spaces
-	r.Range = strings.ReplaceAll(r.Range, "$", "") // Remove dollar signs, assume all amounts are in USD
-	r.Range = strings.ReplaceAll(r.Range, ",", "") // Remove commas (thousands separator)
+	r.Range = strings.ReplaceAll(s, " ", "")
+	r.Range = strings.ReplaceAll(r.Range, "$", "")
+	r.Range = strings.ReplaceAll(r.Range, ",", "")
 
 	parts := strings.Split(r.Range, "-")
 	if len(parts) == 1 {
-		// Handle single value case
 		valStr := parts[0]
 		valDec, err := decimal.NewFromString(valStr)
 		if err != nil {

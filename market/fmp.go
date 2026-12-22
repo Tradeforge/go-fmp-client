@@ -1,4 +1,3 @@
-// Package market defines HTTP and a Websocket client for the FMP API.
 package market
 
 import (
@@ -18,7 +17,6 @@ type HTTPClientConfig struct {
 	APIKey string `json:"-" validate:"required" env:"FMP_API_KEY"` //nolint:gosec // not a hardcoded credential
 }
 
-// HTTPClient defines a client to the Polygon REST API.
 type HTTPClient struct {
 	ClockClient
 	QuoteClient
@@ -30,7 +28,6 @@ type HTTPClient struct {
 	IndexClient
 }
 
-// NewHTTPClient returns a new HTTP client with the specified API key and config.
 func NewHTTPClient(
 	config HTTPClientConfig,
 	logger *slog.Logger,

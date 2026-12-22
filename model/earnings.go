@@ -11,10 +11,6 @@ type GetEarningsCalendarParams struct {
 	Until *types.Date `query:"to"`
 }
 
-// GetEarningsCalendarResponse is one /stable/earnings-calendar row. EPS and
-// Revenue are the reported actuals, nil until the company reports; the stable
-// API names them epsActual and revenueActual (the v3 API's eps and revenue
-// are never sent).
 type GetEarningsCalendarResponse struct {
 	Date             types.Date       `json:"date"`
 	Symbol           string           `json:"symbol"`

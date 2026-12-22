@@ -12,16 +12,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// Every sub-client in this module shares one *rest.Client, and consumers
-// paginate several endpoints through it concurrently. CallURL used to call
-// c.HTTP.SetTimeout on that shared client for every request, which is a write
-// to shared state from every goroutine.
-//
-// This test only fails under `go test -race`, which is how the bug survived:
-// the module's own suite runs without it, and the consumer's `make test` passes
-// -race through a variable that is empty locally and set in CI. Green locally,
-// red in CI, and the stack trace points into this module rather than at the
-// caller.
 func TestConcurrentRequestsShareTheClientWithoutRacing(t *testing.T) {
 	t.Parallel()
 
@@ -53,10 +43,6 @@ func TestConcurrentRequestsShareTheClientWithoutRacing(t *testing.T) {
 	}
 }
 
-// The timeout must still be in force after CallURL stopped setting it per
-// request -- otherwise removing the racy write would silently drop the timeout
-// rather than fix it, and this file would be pinning the absence of a race
-// while a 300s hang became unbounded.
 func TestClientTimeoutIsSetOnceAtConstruction(t *testing.T) {
 	t.Parallel()
 
