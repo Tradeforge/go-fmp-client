@@ -26,18 +26,15 @@ func (cc *ClockClient) GetAllExchangesTradingHours(ctx context.Context, opts ...
 func (cc *ClockClient) GetExchangeHolidays(ctx context.Context, params model.GetExchangeHolidaysParams, opts ...model.RequestOption) (model.GetExchangeHolidaysResponse, error) {
 	var aux model.OriginalGetExchangeHolidaysResponse
 	_, err := cc.Call(ctx, http.MethodGet, GetExchangeHolidaysPath, params, &aux, opts...)
+	if err != nil {
+		return nil, err
+	}
 
 	var res model.GetExchangeHolidaysResponse
 	for _, holiday := range aux.HolidaysByYear {
-		if holiday.Year() != params.Year {
-			continue
-		}
-		for _, h := range holiday.Get() {
-			res = append(res, model.Holiday{
-				Date: h.Date,
-				Name: h.Name,
-			})
+		if holiday.Year() == params.Year {
+			res = append(res, holiday.Get()...)
 		}
 	}
-	return res, err
+	return res, nil
 }
