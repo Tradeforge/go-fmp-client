@@ -80,7 +80,7 @@ func (h mappedHolidays) Year() int {
 }
 
 func (h mappedHolidays) Get() []Holiday {
-	holidays := make([]Holiday, 0, len(h)-1) // -1 to skip the "year" key
+	holidays := make([]Holiday, 0, len(h)-1)
 	for k, v := range h {
 		if k == "year" {
 			continue

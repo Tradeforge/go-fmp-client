@@ -59,7 +59,7 @@ type BatchGetQuoteResponse = []TickerQuote
 
 type BatchGetQuotesByExchangeParams struct {
 	Exchange string `query:"exchange,required"`
-	Short    bool   `query:"short"` // DO NOT USE: we always expect full prices to be returned.
+	Short    bool   `query:"short"`
 }
 
 type BatchGetQuotesByExchangeResponse = []TickerShortQuote

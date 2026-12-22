@@ -198,7 +198,6 @@ type GetFinancialRatiosTTMResponse = *FinancialRatiosTTM
 type FinancialRatiosTTM struct {
 	Symbol string `json:"symbol"`
 
-	// Margin ratios
 	GrossProfitMarginTTM                decimal.Decimal `json:"grossProfitMarginTTM"`
 	EbitMarginTTM                       decimal.Decimal `json:"ebitMarginTTM"`
 	EbitdaMarginTTM                     decimal.Decimal `json:"ebitdaMarginTTM"`
@@ -208,7 +207,6 @@ type FinancialRatiosTTM struct {
 	NetProfitMarginTTM                  decimal.Decimal `json:"netProfitMarginTTM"`
 	BottomLineProfitMarginTTM           decimal.Decimal `json:"bottomLineProfitMarginTTM"`
 
-	// Activity/Turnover ratios
 	ReceivablesTurnoverTTM         decimal.Decimal `json:"receivablesTurnoverTTM"`
 	PayablesTurnoverTTM            decimal.Decimal `json:"payablesTurnoverTTM"`
 	InventoryTurnoverTTM           decimal.Decimal `json:"inventoryTurnoverTTM"`
@@ -216,13 +214,11 @@ type FinancialRatiosTTM struct {
 	AssetTurnoverTTM               decimal.Decimal `json:"assetTurnoverTTM"`
 	WorkingCapitalTurnoverRatioTTM decimal.Decimal `json:"workingCapitalTurnoverRatioTTM"`
 
-	// Liquidity ratios
 	CurrentRatioTTM  decimal.Decimal `json:"currentRatioTTM"`
 	QuickRatioTTM    decimal.Decimal `json:"quickRatioTTM"`
 	SolvencyRatioTTM decimal.Decimal `json:"solvencyRatioTTM"`
 	CashRatioTTM     decimal.Decimal `json:"cashRatioTTM"`
 
-	// Valuation ratios
 	PriceToEarningsRatioTTM              decimal.Decimal `json:"priceToEarningsRatioTTM"`
 	PriceToEarningsGrowthRatioTTM        decimal.Decimal `json:"priceToEarningsGrowthRatioTTM"`
 	ForwardPriceToEarningsGrowthRatioTTM decimal.Decimal `json:"forwardPriceToEarningsGrowthRatioTTM"`
@@ -232,7 +228,6 @@ type FinancialRatiosTTM struct {
 	PriceToOperatingCashFlowRatioTTM     decimal.Decimal `json:"priceToOperatingCashFlowRatioTTM"`
 	PriceToFairValueTTM                  decimal.Decimal `json:"priceToFairValueTTM"`
 
-	// Debt ratios
 	DebtToAssetsRatioTTM          decimal.Decimal `json:"debtToAssetsRatioTTM"`
 	DebtToEquityRatioTTM          decimal.Decimal `json:"debtToEquityRatioTTM"`
 	DebtToCapitalRatioTTM         decimal.Decimal `json:"debtToCapitalRatioTTM"`
@@ -240,7 +235,6 @@ type FinancialRatiosTTM struct {
 	FinancialLeverageRatioTTM     decimal.Decimal `json:"financialLeverageRatioTTM"`
 	DebtToMarketCapTTM            decimal.Decimal `json:"debtToMarketCapTTM"`
 
-	// Cash flow ratios
 	OperatingCashFlowRatioTTM                  decimal.Decimal `json:"operatingCashFlowRatioTTM"`
 	OperatingCashFlowSalesRatioTTM             decimal.Decimal `json:"operatingCashFlowSalesRatioTTM"`
 	FreeCashFlowOperatingCashFlowRatioTTM      decimal.Decimal `json:"freeCashFlowOperatingCashFlowRatioTTM"`
@@ -250,16 +244,13 @@ type FinancialRatiosTTM struct {
 	OperatingCashFlowCoverageRatioTTM          decimal.Decimal `json:"operatingCashFlowCoverageRatioTTM"`
 	CapitalExpenditureCoverageRatioTTM         decimal.Decimal `json:"capitalExpenditureCoverageRatioTTM"`
 
-	// Dividend ratios
 	DividendPaidAndCapexCoverageRatioTTM decimal.Decimal `json:"dividendPaidAndCapexCoverageRatioTTM"`
 	DividendPayoutRatioTTM               decimal.Decimal `json:"dividendPayoutRatioTTM"`
 	DividendYieldTTM                     decimal.Decimal `json:"dividendYieldTTM"`
 
-	// Enterprise Value and other metrics
 	EnterpriseValueTTM         decimal.Decimal `json:"enterpriseValueTTM"`
 	EnterpriseValueMultipleTTM decimal.Decimal `json:"enterpriseValueMultipleTTM"`
 
-	// Per share metrics
 	RevenuePerShareTTM            decimal.Decimal `json:"revenuePerShareTTM"`
 	NetIncomePerShareTTM          decimal.Decimal `json:"netIncomePerShareTTM"`
 	InterestDebtPerShareTTM       decimal.Decimal `json:"interestDebtPerShareTTM"`
@@ -271,7 +262,6 @@ type FinancialRatiosTTM struct {
 	CapexPerShareTTM              decimal.Decimal `json:"capexPerShareTTM"`
 	FreeCashFlowPerShareTTM       decimal.Decimal `json:"freeCashFlowPerShareTTM"`
 
-	// Other ratios
 	NetIncomePerEBTTTM  decimal.Decimal `json:"netIncomePerEBTTTM"`
 	EbtPerEbitTTM       decimal.Decimal `json:"ebtPerEbitTTM"`
 	EffectiveTaxRateTTM decimal.Decimal `json:"effectiveTaxRateTTM"`

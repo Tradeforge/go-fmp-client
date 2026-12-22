@@ -71,43 +71,6 @@ linters:
     - usetesting
     - wastedassign
     - whitespace
-    # disabled
-    #- canonicalheader
-    #- containedctx
-    #- contextcheck
-    #- decorder
-    #- depguard
-    #- dupword
-    #- err113
-    #- errchkjson
-    #- exhaustruct
-    #- forcetypeassert
-    #- ginkgolinter
-    #- gochecknoglobals
-    #- gochecknoinits
-    #- godot
-    #- godox
-    #- goheader
-    #- gomodguard
-    #- grouper
-    #- interfacebloat
-    #- ireturn
-    #- lll
-    #- nilnil
-    #- nlreturn
-    #- nolintlint
-    #- nonamedreturns
-    #- paralleltest
-    #- promlinter
-    #- protogetter
-    #- recvcheck
-    #- tagalign
-    #- tagliatelle
-    #- testpackage
-    #- varnamelen
-    #- wrapcheck
-    #- wsl
-    #- zerologlint
   settings:
     gocognit:
       min-complexity: 20
@@ -137,7 +100,6 @@ linters:
       - legacy
       - std-error-handling
     rules:
-      # Package naming exceptions.
       - path: errors/(.*)
         linters:
           - revive
@@ -150,11 +112,9 @@ linters:
         linters:
           - revive
         text: "var-naming: avoid meaningless package names"
-      # Dependency injection files.
       - path: cmd/(.*)
         linters:
           - funlen
-      # Unit tests.
       - path: (.+)_test\.go
         linters:
           - dupl
@@ -162,7 +122,6 @@ linters:
           - gosec
           - funlen
           - noctx
-      # Integration tests.
       - path: test/(.+)
         linters:
           - gosec

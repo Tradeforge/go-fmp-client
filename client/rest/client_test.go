@@ -18,13 +18,8 @@ import (
 	"go.tradeforge.dev/fmp/model"
 )
 
-// testAPIKey is a sentinel: it must never appear in a log line or in a
-// returned error, and it is distinctive enough that a substring assertion
-// cannot match it by accident.
 const testAPIKey = "TESTKEY_DO_NOT_LOG_abc123"
 
-// testPath mirrors the endpoint from BE-475's production log line, query
-// params included, so the redacted output can be checked for usefulness.
 const testPath = "/stable/house-latest?limit=250&page=96"
 
 const (
@@ -33,8 +28,6 @@ const (
 	testRequestTimeout   = 250 * time.Millisecond
 )
 
-// newTestClient returns a client wired to a capturing logger. Retry waits are
-// squashed so the three default retries cost nothing.
 func newTestClient(t *testing.T, baseURL string) (*Client, *bytes.Buffer) {
 	t.Helper()
 
@@ -49,8 +42,6 @@ func newTestClient(t *testing.T, baseURL string) (*Client, *bytes.Buffer) {
 	return c, buf
 }
 
-// unreachableBaseURL binds a port and immediately releases it, so every
-// request to it fails at the transport layer.
 func unreachableBaseURL(t *testing.T) string {
 	t.Helper()
 
@@ -86,8 +77,6 @@ func TestTransportFailureIsNotReturnedWithTheAPIKey(t *testing.T) {
 
 	assert.NotContains(t, err.Error(), testAPIKey, "the returned error carries the API key")
 
-	// A caller that reaches for the underlying *url.Error must not find the
-	// key in its URL field either.
 	var urlErr *url.Error
 	if errors.As(err, &urlErr) {
 		assert.NotContains(t, urlErr.URL, testAPIKey, "url.Error.URL carries the API key")
@@ -158,8 +147,6 @@ func TestErrorClassificationSurvivesRedaction(t *testing.T) {
 
 		var urlErr *url.Error
 		require.ErrorAs(t, err, &urlErr)
-		// net/url renders the verb in title case; the point is that Op is
-		// preserved rather than flattened away.
 		assert.Equal(t, "Get", urlErr.Op)
 
 		var opErr *net.OpError
@@ -193,8 +180,6 @@ func TestErrorClassificationSurvivesRedaction(t *testing.T) {
 func TestResponseErrorEchoingTheURLIsRedacted(t *testing.T) {
 	t.Parallel()
 
-	// Some upstreams quote the request URL back in the error body. If they do,
-	// the key must not ride out through the error or the log.
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusUnauthorized)
@@ -243,8 +228,6 @@ func TestTraceDoesNotLogCredentials(t *testing.T) {
 	assert.Contains(t, logs.String(), "REDACTED")
 }
 
-// A per-request override of the apikey query param carries a value the client
-// has never seen, so redaction cannot rely on knowing the key.
 func TestUnknownAPIKeyValueIsStillRedacted(t *testing.T) {
 	t.Parallel()
 
@@ -266,10 +249,6 @@ func TestUnknownAPIKeyValueIsStillRedacted(t *testing.T) {
 	assert.NotContains(t, err.Error(), overrideKey)
 }
 
-// A transport failure is returned to the caller, which owns its severity.
-// Resty also reports the final failure through Logger.Errorf; logging that at
-// ERROR turned a failure the caller handled (a best-effort prewarm with a
-// deadline) into a paging exception event (BE-1647).
 func TestReturnedTransportFailureIsNotLoggedAtError(t *testing.T) {
 	t.Parallel()
 

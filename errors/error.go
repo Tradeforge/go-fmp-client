@@ -7,15 +7,12 @@ import (
 	"go.tradeforge.dev/fmp/model"
 )
 
-// ResponseError represents an API response with an error status code.
 type ResponseError struct {
 	model.BaseResponse
 
-	// An HTTP status code for unsuccessful requests.
 	StatusCode int
 }
 
-// Error returns the details of an error response.
 func (e *ResponseError) Error() string {
 	if e.Message != "" {
 		return fmt.Sprintf("request %s failed with code %d: %s", e.RequestID, e.StatusCode, e.Message)
@@ -36,12 +33,8 @@ func AsResponseError(obj any) (*ResponseError, bool) {
 	return responseError, true
 }
 
-// Code is useful for converting to HTTP status code.
-// In general it's a value which is machine readable.
 type Code string
 
-// Error represents API error. All fields (except of wrapped error and message)
-// are meant to be publicly sharable.
 type Error struct {
 	Err           error
 	Message       string

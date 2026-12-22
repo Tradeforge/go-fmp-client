@@ -17,10 +17,6 @@ const (
 	QuoteEndpoint = "wss://websockets.financialmodelingprep.com"
 )
 
-// Connect connects to the FMP websocket endpoint.
-//
-// NOTE: It is the responsibility of the caller to call Disconnect to close the connection when done.
-//
 //nolint:gocognit
 func (wss *WebsocketClient) Connect(endpoint string) (err error) {
 	wss.connectionLock.Lock()

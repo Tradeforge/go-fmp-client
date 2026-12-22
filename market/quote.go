@@ -46,7 +46,7 @@ func (qc *QuoteClient) BatchGetQuotes(ctx context.Context, params *model.BatchGe
 }
 
 func (qc *QuoteClient) BatchGetQuotesByExchange(ctx context.Context, params *model.BatchGetQuotesByExchangeParams, opts ...model.RequestOption) (model.BatchGetQuotesByExchangeResponse, error) {
-	params.Short = false // Ensure we always get full prices, not short ones.
+	params.Short = false
 
 	var res model.BatchGetQuotesByExchangeResponse
 	_, err := qc.Call(ctx, http.MethodGet, BatchGetQuotesByExchangePath, params, &res, opts...)

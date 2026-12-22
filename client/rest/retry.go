@@ -17,8 +17,7 @@ import (
 )
 
 const (
-	scheduledAttempts = 3
-	// FMP's gateway can take about 60 seconds to send a 504 response.
+	scheduledAttempts       = 3
 	scheduledAttemptTimeout = 65 * time.Second
 )
 
@@ -84,9 +83,6 @@ func (c *Client) executeScheduled(
 	}
 }
 
-// Resty logs an ERROR before Execute returns a transport failure. A scheduled
-// attempt cannot own that severity because the next attempt may recover; the
-// caller owns terminal transport logging after the bounded loop returns.
 type scheduledAttemptLogger struct {
 	*restyLogger
 	ctx context.Context

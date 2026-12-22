@@ -7,7 +7,6 @@ import (
 type GetAdvancedDCFParams struct {
 	Symbol string `query:"symbol,required"`
 
-	// Financial Metrics
 	RevenueGrowthPct               *decimal.Decimal `query:"revenueGrowthPct,omitempty"`
 	EBITDAPct                      *decimal.Decimal `query:"ebitdaPct,omitempty"`
 	EBITPct                        *decimal.Decimal `query:"ebitPct,omitempty"`
@@ -19,7 +18,6 @@ type GetAdvancedDCFParams struct {
 	CapitalExpenditurePct          *decimal.Decimal `query:"capitalExpenditurePct,omitempty"`
 	OperatingCashFlowPct           *decimal.Decimal `query:"operatingCashFlowPct,omitempty"`
 
-	// Valuation Assumptions
 	SellingGeneralAndAdministrativeExpensesPct *decimal.Decimal `query:"sellingGeneralAndAdministrativeExpensesPct,omitempty"`
 	TaxRate                                    *decimal.Decimal `query:"taxRate,omitempty"`
 	LongTermGrowthRate                         *decimal.Decimal `query:"longTermGrowthRate,omitempty"`

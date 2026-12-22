@@ -68,59 +68,35 @@ func (t *SECFilingType) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// SECFormType represents an SEC filing type.
 type SECFormType string
 
 const (
-	// Form10K is the annual report with comprehensive financial data.
 	Form10K SECFormType = "10-K"
-	// Form10Q is the quarterly report with unaudited financial data.
 	Form10Q SECFormType = "10-Q"
-	// Form8K is the report of significant events or changes.
-	Form8K SECFormType = "8-K"
-	// Form6K is the report of foreign private issuers.
-	Form6K SECFormType = "6-K"
+	Form8K  SECFormType = "8-K"
+	Form6K  SECFormType = "6-K"
 
-	// FormS1 is the initial registration of securities (e.g., IPO).
 	FormS1 SECFormType = "S-1"
-	// FormS3 is the simplified securities registration for eligible companies.
 	FormS3 SECFormType = "S-3"
-	// FormS4 is the registration of securities for mergers or acquisitions.
 	FormS4 SECFormType = "S-4"
-	// FormS8 is the registration of securities for employee stock or benefit plans.
 	FormS8 SECFormType = "S-8"
 
-	// Schedule13D is the report filed by investors owning more than 5% of a company’s stock.
 	Schedule13D SECFormType = "SCHEDULE 13D"
-	// Schedule13G is the report for passive investors owning more than 5% of a company’s stock.
 	Schedule13G SECFormType = "SCHEDULE 13G"
-	// Form3 is the initial statement of beneficial ownership for corporate insiders.
-	Form3 SECFormType = "3"
-	// Form4 is the statement of changes in beneficial ownership for corporate insiders.
-	Form4 SECFormType = "4"
-	// Form5 is the annual statement of changes in beneficial ownership.
-	Form5 SECFormType = "5"
+	Form3       SECFormType = "3"
+	Form4       SECFormType = "4"
+	Form5       SECFormType = "5"
 
-	// FormDEF14A is the definitive proxy statement for shareholder meetings.
-	FormDEF14A SECFormType = "DEF 14A"
-	// FormDEF14C is the definitive information statement for shareholder meetings without proxies.
-	FormDEF14C SECFormType = "DEF 14C"
-	// FormPRE14A is the preliminary proxy statement for shareholder meetings.
-	FormPRE14A SECFormType = "PRE 14A"
-	// FormPRE14C is the preliminary information statement for shareholder meetings without proxies.
-	FormPRE14C SECFormType = "PRE 14C"
-	// Schedule14D9 is the recommendation statement in response to a tender offer.
+	FormDEF14A   SECFormType = "DEF 14A"
+	FormDEF14C   SECFormType = "DEF 14C"
+	FormPRE14A   SECFormType = "PRE 14A"
+	FormPRE14C   SECFormType = "PRE 14C"
 	Schedule14D9 SECFormType = "SCHEDULE 14D-9"
-	// Form10 is the registration of a class of securities under the Exchange Act.
-	Form10 SECFormType = "10"
+	Form10       SECFormType = "10"
 
-	// Form497 is the filing for definitive prospectus materials.
-	Form497 SECFormType = "497"
-	// Form497K is the key information summary of a mutual fund prospectus.
-	Form497K SECFormType = "497K"
-	// Form497J is the certification of compliance with SEC requirements.
-	Form497J SECFormType = "497J"
-	// Form424B1 is the preliminary prospectus with pricing information.
+	Form497   SECFormType = "497"
+	Form497K  SECFormType = "497K"
+	Form497J  SECFormType = "497J"
 	Form424B1 SECFormType = "424"
 )
 
@@ -230,20 +206,12 @@ func (t SECFormType) IsEarnings() bool {
 type SECFilingSpecification string
 
 const (
-	// Amendment is the first amendment to a filing.
-	Amendment SECFilingSpecification = "Amendment"
-	// Registration is the initial registration of securities.
+	Amendment    SECFilingSpecification = "Amendment"
 	Registration SECFilingSpecification = "Registration"
-	// Proxy is the definitive proxy statement for shareholder meetings.
-	Proxy SECFilingSpecification = "Proxy"
-	// Ownership is the statement of changes in beneficial ownership.
-	Ownership SECFilingSpecification = "Ownership"
-	// Prospectus is the definitive prospectus for securities offerings.
-	Prospectus SECFilingSpecification = "Prospectus"
-	// Schedule is the report filed by investors owning more than 5% of a company’s stock.
-	Schedule SECFilingSpecification = "Schedule"
-	// Earnings is the annual or quarterly report with financial data.
-	Earnings SECFilingSpecification = "Earnings"
-	// Other is a catch-all for other filing types.
-	Other SECFilingSpecification = "Other"
+	Proxy        SECFilingSpecification = "Proxy"
+	Ownership    SECFilingSpecification = "Ownership"
+	Prospectus   SECFilingSpecification = "Prospectus"
+	Schedule     SECFilingSpecification = "Schedule"
+	Earnings     SECFilingSpecification = "Earnings"
+	Other        SECFilingSpecification = "Other"
 )

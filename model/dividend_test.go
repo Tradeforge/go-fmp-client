@@ -25,7 +25,6 @@ func TestGetDividendsCalendarResponse_UnmarshalJSON(t *testing.T) {
 		assert.NotEmpty(t, string(d.Date))
 	}
 
-	// Fully-populated record: the secondary dates decode to present values.
 	full := dividends[0]
 	assert.False(t, full.RecordDate.IsEmpty())
 	assert.False(t, full.PaymentDate.IsEmpty())
@@ -33,8 +32,6 @@ func TestGetDividendsCalendarResponse_UnmarshalJSON(t *testing.T) {
 	require.NotNil(t, full.RecordDate.Value())
 	assert.Equal(t, types.Date("2025-02-10"), *full.RecordDate.Value())
 
-	// Record with empty "" secondary dates: EmptyOr decodes them as empty
-	// instead of erroring on time.Parse of an empty string.
 	empty := dividends[1]
 	assert.True(t, empty.RecordDate.IsEmpty())
 	assert.True(t, empty.PaymentDate.IsEmpty())

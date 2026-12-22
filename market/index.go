@@ -26,14 +26,12 @@ func (ic *IndexClient) GetIndexList(ctx context.Context, opts ...model.RequestOp
 	return res, err
 }
 
-// BatchGetIndexQuotes returns full quotes for all indexes.
 func (ic *IndexClient) BatchGetIndexQuotes(ctx context.Context, opts ...model.RequestOption) (model.BatchGetIndexQuotesResponse, error) {
 	var res model.BatchGetIndexQuotesResponse
 	_, err := ic.Call(ctx, http.MethodGet, BatchGetIndexQuotesPath, nil, &res, append(opts, model.QueryParam("short", "false"))...)
 	return res, err
 }
 
-// BatchGetIndexShortQuotes returns short quotes (symbol, price, change, volume) for all indexes.
 func (ic *IndexClient) BatchGetIndexShortQuotes(ctx context.Context, opts ...model.RequestOption) (model.BatchGetIndexShortQuotesResponse, error) {
 	var res model.BatchGetIndexShortQuotesResponse
 	_, err := ic.Call(ctx, http.MethodGet, BatchGetIndexQuotesPath, nil, &res, opts...)

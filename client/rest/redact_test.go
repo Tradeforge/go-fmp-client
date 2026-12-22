@@ -70,8 +70,6 @@ func TestRedact(t *testing.T) {
 func TestRedactWithoutAnAPIKey(t *testing.T) {
 	t.Parallel()
 
-	// A client built with no key must not turn every empty string into a
-	// placeholder, but the param pattern still applies.
 	r := redactor{}
 
 	assert.Equal(t, "/stable/quote?symbol=AAPL", r.redact("/stable/quote?symbol=AAPL"))
@@ -109,7 +107,6 @@ func TestRedactHeadersCopies(t *testing.T) {
 	assert.Equal(t, []string{"Tradeforge client/v0.0.0"}, redacted["User-Agent"])
 	assert.Equal(t, []string{"/stable/quote?apikey=REDACTED"}, redacted["X-Echo"])
 
-	// The caller's map is not ours to rewrite.
 	assert.Equal(t, []string{"Bearer " + testAPIKey}, headers["Authorization"])
 }
 

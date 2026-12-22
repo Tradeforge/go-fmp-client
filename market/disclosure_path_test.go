@@ -16,10 +16,6 @@ import (
 	"go.tradeforge.dev/fmp/model"
 )
 
-// BE-777: GetSenateFinancialDisclosures called the House path, so every Senate
-// sync fetched House disclosures. The integration tests above could not notice:
-// both endpoints return rows of the same shape. This one runs offline and pins
-// the path each method requests.
 func TestFinancialDisclosuresRequestTheirOwnPath(t *testing.T) {
 	var (
 		mu    sync.Mutex

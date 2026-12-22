@@ -167,7 +167,6 @@ func TestScheduledGatewayCancelDuringBackoff(t *testing.T) {
 		done <- err
 	}()
 	<-firstResponse
-	// Allow the response to enter the retry wait, then cancel before its1s floor.
 	time.AfterFunc(100*time.Millisecond, cancel)
 	select {
 	case err := <-done:
@@ -196,7 +195,6 @@ func TestConcurrentScheduledAndInteractiveRequests(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 	c, _ := newTestClient(t, srv.URL)
-	// A discard handler is concurrency-safe; bytes.Buffer is intentionally not.
 	c.logger = slog.New(slog.NewTextHandler(io.Discard, nil))
 	c.HTTP.SetLogger(&restyLogger{logger: c.logger, redactor: c.redactor})
 	var wg sync.WaitGroup

@@ -12,10 +12,6 @@ import (
 	"go.tradeforge.dev/fmp/pkg/types"
 )
 
-// The fixture uses the key set /stable/earnings-calendar returned on
-// 2026-10-30 (symbol, date, epsActual, epsEstimated, revenueActual,
-// revenueEstimated, lastUpdated); the values are made up.
-//
 //go:embed fixtures/earnings_calendar.json
 var rawEarningsCalendar string
 
