@@ -35,7 +35,7 @@ func (e *ExchangeTradingHours) UnmarshalJSON(data []byte) error {
 		IsMarketOpen bool   `json:"isMarketOpen"`
 	}
 
-	var m marshallable
+	m := marshallable{IsMarketOpen: e.IsMarketOpen}
 	if err := json.Unmarshal(data, &m); err != nil {
 		return fmt.Errorf("unmarshalling exchange trading hours: %w", err)
 	}
@@ -60,6 +60,7 @@ func (e *ExchangeTradingHours) UnmarshalJSON(data []byte) error {
 		return fmt.Errorf("parsing closing hours: %w", err)
 	}
 	e.ClosingHour = types.TimeHHMMFromTime(t)
+	e.IsMarketOpen = m.IsMarketOpen
 
 	return nil
 }
