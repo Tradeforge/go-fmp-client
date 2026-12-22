@@ -1,6 +1,6 @@
 # fmp-client
 
-This is a client for the [FMP API](https://financialmodelingprep.com/developer/docs/). It is written in Python and is intended to be used as a library.
+This is a Go library for the [FMP API](https://financialmodelingprep.com/developer/docs/).
 
 ## Installation
 
