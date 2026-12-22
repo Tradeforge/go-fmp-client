@@ -2,8 +2,10 @@ package model
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"regexp"
+	"strings"
 	"time"
 
 	"go.tradeforge.dev/fmp/pkg/types"
@@ -76,19 +78,48 @@ type OriginalGetExchangeHolidaysResponse struct {
 
 type mappedHolidays map[string]any
 
+func (h *mappedHolidays) UnmarshalJSON(data []byte) error {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(data, &fields); err != nil {
+		return fmt.Errorf("decoding exchange holidays: %w", err)
+	}
+
+	var year int
+	if err := json.Unmarshal(fields["year"], &year); err != nil || year <= 0 {
+		return errors.New("missing or invalid exchange holiday year")
+	}
+	delete(fields, "year")
+
+	holidays := mappedHolidays{"year": year}
+	for date, raw := range fields {
+		var name string
+		if err := json.Unmarshal(raw, &name); err != nil || strings.TrimSpace(name) == "" {
+			return fmt.Errorf("invalid holiday name for %q", date)
+		}
+		holidays[date] = name
+	}
+	*h = holidays
+	return nil
+}
+
 func (h mappedHolidays) Year() int {
-	return h["year"].(int)
+	year, _ := h["year"].(int)
+	return year
 }
 
 func (h mappedHolidays) Get() []Holiday {
-	holidays := make([]Holiday, 0, len(h)-1)
+	holidays := make([]Holiday, 0, len(h))
 	for k, v := range h {
 		if k == "year" {
 			continue
 		}
+		name, ok := v.(string)
+		if !ok {
+			return nil
+		}
 		holidays = append(holidays, Holiday{
 			Date: types.Date(k),
-			Name: v.(string),
+			Name: name,
 		})
 	}
 	return holidays
