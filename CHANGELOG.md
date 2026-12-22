@@ -8,7 +8,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- Trading hours now report the `isMarketOpen` flag from FMP (BE-1771).
+- `GetExchangeHolidays` now returns an error instead of panicking or returning partial results for malformed holiday years, names or dates (BE-1772, BE-1780).
+
+## [0.19.5] - 2026-12-15
+
+### Fixed
 - A request's final transport failure (connection refused, `context deadline exceeded`) was logged at ERROR by resty and also returned to the caller. A caller that handled it, such as a best-effort prewarm with a deadline, still produced an error event (BE-1647). The library now logs it at WARN, and the caller decides how severe the returned error is. Client-level resty errors, which are never returned, stay at ERROR.
+
+## [0.19.4] - 2026-11-19
+
+### Fixed
+- Scheduled requests now retry transient network failures within the same three attempts used for gateway errors (BE-1194).
+
+## [0.19.3] - 2026-11-19
+
+### Fixed
+- Scheduled GET requests can now retry HTTP 502, 503 and 504 responses without changing retries for interactive requests (BE-1194).
 
 ## [0.19.2] - 2026-10-30
 
@@ -137,7 +153,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Update news and FMP articles endpoints.
 
-[Unreleased]: https://github.com/Tradeforge/go-fmp-client/compare/v0.19.1...HEAD
+[Unreleased]: https://github.com/Tradeforge/go-fmp-client/compare/v0.19.5...HEAD
+[0.19.5]: https://github.com/Tradeforge/go-fmp-client/compare/v0.19.4...v0.19.5
+[0.19.4]: https://github.com/Tradeforge/go-fmp-client/compare/v0.19.3...v0.19.4
+[0.19.3]: https://github.com/Tradeforge/go-fmp-client/compare/v0.19.2...v0.19.3
+[0.19.2]: https://github.com/Tradeforge/go-fmp-client/compare/v0.19.1...v0.19.2
 [0.19.1]: https://github.com/Tradeforge/go-fmp-client/compare/v0.19.0...v0.19.1
 [0.19.0]: https://github.com/Tradeforge/go-fmp-client/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/Tradeforge/go-fmp-client/compare/v0.17.0...v0.18.0
