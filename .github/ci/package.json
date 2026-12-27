@@ -1,0 +1,8 @@
+{
+  "name": "go-fmp-ci-tests",
+  "private": true,
+  "devDependencies": {
+    "@actions/expressions": "0.3.62",
+    "yaml": "2.9.0"
+  }
+}

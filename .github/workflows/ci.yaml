@@ -2,26 +2,78 @@ name: CI
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
   push:
     branches:
       - main
   release:
     types: [ published ]
 
-env:
-  TEST_FMP_API_KEY: ${{ secrets.FMP_API_KEY }}
-  TEST_FMP_API_URL: https://financialmodelingprep.com
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('go-ci-pr-{0}', github.event.pull_request.number) || format('go-ci-run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  review:
+    name: Review admission
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.base.ref == 'main' &&
+      github.event.pull_request.head.repo.id == github.event.repository.id
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+    outputs:
+      decision: ${{ steps.verify.outputs.decision }}
+      attempt: ${{ steps.verify.outputs.attempt }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          sparse-checkout: .github/ci/review.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - id: verify
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          decision=$(node .github/ci/review.mjs)
+          echo "decision=$decision" >> "$GITHUB_OUTPUT"
+          echo "attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+
   lint:
     name: Lint
+    needs: review
+    if: >-
+      !cancelled() && github.event.action != 'converted_to_draft' &&
+      !(github.event.pull_request.draft && needs.review.result == 'success' &&
+        needs.review.outputs.decision == 'defer')
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
+      # A partial retry can inherit a successful review from an earlier attempt.
+      - &require-review
+        name: Require current review admission
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.base.ref == 'main' &&
+          github.event.pull_request.head.repo.id == github.event.repository.id &&
+          (needs.review.result != 'success' || needs.review.outputs.decision != 'run' ||
+           needs.review.outputs.attempt != github.run_attempt)
+        run: |
+          echo "::error::This attempt lacks review authorization. Wait for the current review and select Re-run all jobs."
+          exit 1
       - name: Checkout repository
         uses: actions/checkout@v4
+      - name: Test review admission and workflow conditions
+        working-directory: .github/ci
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node --test ./*.test.mjs
       - name: Install Go
         uses: ./.github/actions/setup-go
         with:
@@ -32,10 +84,14 @@ jobs:
           version: v2.1.6
   test:
     name: Run Go test
+    needs: [review, lint]
+    if: >-
+      !cancelled() && (github.event_name != 'pull_request' || needs.lint.result == 'success')
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
+      - *require-review
       - name: Checkout repository
         uses: actions/checkout@v4
       - name: Go test cache
@@ -49,6 +105,9 @@ jobs:
       - name: Install Go
         uses: ./.github/actions/setup-go
       - name: Run Go tests with coverage
+        env:
+          TEST_FMP_API_KEY: ${{ secrets.FMP_API_KEY }}
+          TEST_FMP_API_URL: https://financialmodelingprep.com
         run: |
           go generate ./...
           go test -race -coverprofile=coverage.out -covermode=atomic -coverpkg=./... ./...

@@ -17,19 +17,30 @@ See the [playground](playground) directory for examples.
 If you have write access, open a draft from a branch in this repository
 against `main`. Apply the `draft-first` label when you want the reviewer to
 mark it ready for review after a clean review. Leave the label off to manage
-that transition yourself.
+that transition yourself. Forks and unlabelled PRs use ordinary CI.
+
+On an enrolled draft, **Review admission** runs without starting Go tooling.
+Apply the label before pushing changes. CI can still finish a run that
+started before enrollment. A new push cancels the earlier PR run.
 
 The reviewer checks drafts every 15 minutes. A later check verifies the
 reviewed commit, target branch, linked ticket and open feedback before
 marking the draft ready. Allow two cycles plus review time.
 
 In the PR timeline, look for the reviewer bot’s Ready event. Open the CI run
-started by that event and confirm **Lint** and **Run Go test** both ran and
-passed on the reviewed commit. Earlier draft runs and skipped jobs do not
-confirm this transition.
+started by that event. Check that **Review admission** passed, then **Lint**
+passed before **Run Go test** started on the reviewed commit. Skipped jobs
+do not confirm this transition.
+
+If you push after automatic Ready, the first run can fail while review is
+pending. Wait for the reviewer bot’s CI authorization comment to show the
+new commit and an unexpired timestamp. Choose **Re-run all jobs** on that
+commit. Retrying only failed jobs can reuse an earlier admission and will
+stop before checkout. If authorization expires, wait for the next refresh.
 
 If the draft stays open, check the review summary for findings or missing
 ticket context. Resolve outstanding feedback and conflicts. Keep private
 ticket details out of this public repository. If the workflow changed or
 the review looks current, ask a maintainer to check the automation. If you
-converted the PR back to draft, mark it ready manually when you are done.
+converted the PR back to draft, automatic Ready will not repeat. To return
+to ordinary CI, remove the label before marking it ready manually.

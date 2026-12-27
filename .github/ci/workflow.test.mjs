@@ -1,0 +1,196 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { join, dirname } from 'node:path';
+import { tmpdir } from 'node:os';
+import { readFileSync, mkdtempSync, rmSync, existsSync } from 'node:fs';
+import { parse } from 'yaml';
+import { Lexer, Parser, Evaluator, data } from '@actions/expressions';
+
+const workflow = parse(
+  readFileSync(new URL('../workflows/ci.yaml', import.meta.url), 'utf8'),
+);
+const { review, lint, test: go } = workflow.jobs;
+
+function evaluate(source, context, cancelled = false) {
+  const fn = {
+    name: 'cancelled',
+    minArgs: 0,
+    maxArgs: 0,
+    call: () => new data.BooleanData(cancelled),
+  };
+  const expression = source.replace(/^\$\{\{|\}\}$/g, '').trim();
+  const { tokens } = new Lexer(expression).lex();
+  const ast = new Parser(tokens, Object.keys(context), [fn]).parse();
+  return new Evaluator(
+    ast,
+    JSON.parse(JSON.stringify(context), data.reviver),
+    new Map([[fn.name, fn]]),
+  )
+    .evaluate()
+    .coerceString();
+}
+
+function context(event = 'pull_request') {
+  return {
+    github: {
+      event_name: event,
+      run_attempt: '2',
+      run_id: '900',
+      event:
+        event === 'pull_request'
+          ? {
+              action: 'ready_for_review',
+              repository: { id: 42 },
+              pull_request: {
+                number: 7,
+                draft: false,
+                base: { ref: 'main', sha: 'base' },
+                head: { repo: { id: 42 } },
+              },
+            }
+          : {},
+    },
+    needs: {
+      review: { result: 'success', outputs: { decision: 'run', attempt: '2' } },
+      lint: { result: 'success' },
+    },
+  };
+}
+
+test('loads only the base verifier before handling PR code', () => {
+  assert.deepEqual(review.permissions, {
+    contents: 'read',
+    'pull-requests': 'read',
+    issues: 'read',
+  });
+  const [checkout, check] = review.steps;
+  assert.equal(evaluate(checkout.with.ref, context()), 'base');
+  assert.equal(checkout.with['persist-credentials'], false);
+  assert.equal(checkout.with['sparse-checkout'], '.github/ci/review.mjs');
+  assert.match(check.run, /node .github\/ci\/review.mjs/);
+  assert.equal(workflow.env?.TEST_FMP_API_KEY, undefined);
+  assert.equal(review.env?.TEST_FMP_API_KEY, undefined);
+  assert.equal(lint.name, 'Lint');
+  assert.equal(go.name, 'Run Go test');
+  assert.equal(lint.needs, 'review');
+  assert.deepEqual(go.needs, ['review', 'lint']);
+});
+
+test('enrolled drafts defer both jobs and Ready requires successful lint before tests', () => {
+  const c = context();
+  assert.ok(workflow.on.pull_request.types.includes('ready_for_review'));
+  assert.equal(evaluate(review.if, c), 'true');
+  assert.equal(evaluate(lint.if, c), 'true');
+  assert.equal(evaluate(go.if, c), 'true');
+  for (const result of ['failure', 'skipped', 'cancelled']) {
+    c.needs.lint.result = result;
+    assert.equal(evaluate(go.if, c), 'false');
+  }
+  c.github.event.pull_request.draft = true;
+  c.github.event.action = 'synchronize';
+  assert.equal(evaluate(lint.if, c), 'true');
+  c.github.event.action = 'converted_to_draft';
+  assert.equal(evaluate(lint.if, c), 'false');
+  c.github.event.action = 'synchronize';
+  c.needs.review.outputs.decision = 'defer';
+  assert.equal(evaluate(lint.if, c), 'false');
+});
+
+for (const job of [lint, go]) {
+  test(
+    job.name +
+      ' stops before checkout on denied, missing or inherited evidence',
+    () => {
+      const guard = job.steps[0];
+      assert.match(guard.run, /exit 1/);
+      const c = context();
+      assert.equal(evaluate(guard.if, c), 'false');
+      for (const result of ['failure', 'skipped', 'cancelled']) {
+        c.needs.review.result = result;
+        assert.equal(evaluate(guard.if, c), 'true');
+      }
+      c.needs.review.result = 'success';
+      for (const outputs of [
+        {},
+        { decision: 'run', attempt: '1' },
+        { decision: 'defer', attempt: '2' },
+      ]) {
+        c.needs.review.outputs = outputs;
+        assert.equal(evaluate(guard.if, c), 'true');
+      }
+      assert.equal(evaluate(job.if, c, true), 'false');
+    },
+  );
+}
+
+test('forks, other branches, main and releases keep ordinary checks', () => {
+  const fork = context(),
+    other = context();
+  fork.github.event.pull_request.head.repo.id = 99;
+  other.github.event.pull_request.base.ref = 'maintenance';
+  for (const c of [fork, other, context('push'), context('release')]) {
+    c.needs.review = { result: 'skipped', outputs: {} };
+    assert.equal(evaluate(review.if, c), 'false');
+    for (const job of [lint, go]) {
+      assert.equal(evaluate(job.if, c), 'true');
+      assert.equal(evaluate(job.steps[0].if, c), 'false');
+    }
+  }
+});
+
+test('only superseded runs of the same PR share cancellation', () => {
+  const { group, 'cancel-in-progress': cancel } = workflow.concurrency;
+  const c = context();
+  const key = evaluate(group, c);
+  assert.equal(evaluate(cancel, c), 'true');
+  c.github.run_id = '901';
+  assert.equal(evaluate(group, c), key);
+  c.github.event.pull_request.number++;
+  assert.notEqual(evaluate(group, c), key);
+  for (const event of ['push', 'release']) {
+    const other = context(event);
+    assert.equal(evaluate(cancel, other), 'false');
+    assert.notEqual(evaluate(group, other), key);
+  }
+});
+
+test('the verifier step exports its actual decision and run attempt', () => {
+  const step = review.steps.find((s) => s.id === 'verify');
+  const output = join(mkdtempSync(join(tmpdir(), 'go-ci-')), 'output');
+  try {
+    for (const decision of ['run', 'defer']) {
+      const result = spawnSync(
+        'bash',
+        ['-e', '-c', 'node() { echo "$DECISION"; }\n' + step.run],
+        {
+          env: {
+            GITHUB_OUTPUT: output,
+            GITHUB_RUN_ATTEMPT: '2',
+            DECISION: decision,
+          },
+        },
+      );
+      assert.equal(result.status, 0);
+      const values = Object.fromEntries(
+        readFileSync(output, 'utf8')
+          .trim()
+          .split('\n')
+          .map((line) => line.split('=')),
+      );
+      const c = { steps: { verify: { outputs: values } } };
+      assert.equal(evaluate(review.outputs.decision, c), decision);
+      assert.equal(evaluate(review.outputs.attempt, c), '2');
+      rmSync(output);
+    }
+    const denied = spawnSync(
+      'bash',
+      ['-e', '-c', 'node() { return 1; }\n' + step.run],
+      { env: { GITHUB_OUTPUT: output } },
+    );
+    assert.equal(denied.status, 1);
+    assert.equal(existsSync(output), false);
+  } finally {
+    rmSync(dirname(output), { recursive: true, force: true });
+  }
+});
