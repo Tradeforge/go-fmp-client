@@ -48,7 +48,7 @@ jobs:
     name: Lint
     needs: review
     if: >-
-      !cancelled() && github.event.action != 'converted_to_draft' &&
+      !cancelled() &&
       !(github.event.pull_request.draft && needs.review.result == 'success' &&
         needs.review.outputs.decision == 'defer')
     runs-on: ubuntu-latest
@@ -65,7 +65,7 @@ jobs:
           (needs.review.result != 'success' || needs.review.outputs.decision != 'run' ||
            needs.review.outputs.attempt != github.run_attempt)
         run: |
-          echo "::error::This attempt lacks review authorization. Wait for the current review and select Re-run all jobs."
+          echo "::error::This attempt lacks review authorization. If main advanced, update the branch first. Wait for authorization on the current commit and select Re-run all jobs on its latest run."
           exit 1
       - name: Checkout repository
         uses: actions/checkout@v4

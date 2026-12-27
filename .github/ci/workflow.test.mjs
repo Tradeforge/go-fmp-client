@@ -90,12 +90,35 @@ test('enrolled drafts defer both jobs and Ready requires successful lint before 
   c.github.event.pull_request.draft = true;
   c.github.event.action = 'synchronize';
   assert.equal(evaluate(lint.if, c), 'true');
-  c.github.event.action = 'converted_to_draft';
-  assert.equal(evaluate(lint.if, c), 'false');
-  c.github.event.action = 'synchronize';
   c.needs.review.outputs.decision = 'defer';
   assert.equal(evaluate(lint.if, c), 'false');
 });
+
+for (const kind of ['unenrolled', 'fork', 'enrolled']) {
+  test(
+    'returning to draft preserves the CI policy for ' + kind + ' PRs',
+    () => {
+      assert.ok(workflow.on.pull_request.types.includes('converted_to_draft'));
+      const c = context();
+      c.github.event.action = 'converted_to_draft';
+      c.github.event.pull_request.draft = true;
+      if (kind === 'fork') {
+        c.github.event.pull_request.head.repo.id = 99;
+        c.needs.review = { result: 'skipped', outputs: {} };
+      }
+      if (kind === 'enrolled') c.needs.review.outputs.decision = 'defer';
+      assert.equal(evaluate(review.if, c), String(kind !== 'fork'));
+      const run = kind !== 'enrolled';
+      assert.equal(evaluate(lint.if, c), String(run));
+      c.needs.lint.result = run ? 'success' : 'skipped';
+      assert.equal(evaluate(go.if, c), String(run));
+      if (run) {
+        for (const job of [lint, go])
+          assert.equal(evaluate(job.steps[0].if, c), 'false');
+      }
+    },
+  );
+}
 
 for (const job of [lint, go]) {
   test(

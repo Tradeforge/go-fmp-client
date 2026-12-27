@@ -38,6 +38,11 @@ new commit and an unexpired timestamp. Choose **Re-run all jobs** on that
 commit. Retrying only failed jobs can reuse an earlier admission and will
 stop before checkout. If authorization expires, wait for the next refresh.
 
+If `main` advanced after the run started, a retry still uses the original
+base commit. Update your branch with the latest `main` or push a new commit
+to trigger a fresh run. Wait for the reviewer bot to authorize that new
+commit, then choose **Re-run all jobs** on the new run.
+
 If the draft stays open, check the review summary for findings or missing
 ticket context. Resolve outstanding feedback and conflicts. Keep private
 ticket details out of this public repository. If the workflow changed or
