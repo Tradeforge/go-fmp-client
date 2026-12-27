@@ -57,3 +57,19 @@ ticket details out of this public repository. If the workflow changed or
 the review looks current, ask a maintainer to check the automation. If you
 converted the PR back to draft, automatic Ready will not repeat. To return
 to ordinary CI, remove the label before marking it ready manually.
+
+### Run the review checks locally
+
+From the repository root, use Node.js 24 and npm to run the same review
+checks as the **Lint** job.
+
+```sh
+cd .github/ci
+npm ci --ignore-scripts --no-audit --no-fund
+node --test ./*.test.mjs
+```
+
+These tests use fixtures to check admission decisions and workflow conditions.
+They do not run the Go suite. To verify that the bot marked the draft ready
+and GitHub recorded each required job once, compare the two Actions runs
+for the same commit using the table above.
