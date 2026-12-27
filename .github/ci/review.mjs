@@ -75,10 +75,7 @@ export function admission(event, data, now = Date.now()) {
   requireReview(
     data?.databaseId === id &&
       pr?.number === event.number &&
-      pr.state === 'OPEN' &&
-      pr.headRepository?.databaseId === id &&
-      pr.headRefOid === event.head.sha &&
-      pr.baseRefName === event.base.ref,
+      pr.headRepository?.databaseId === id,
   );
   const labels = complete(pr.labels);
   const transition = pr.timelineItems?.nodes?.[0];
@@ -87,7 +84,12 @@ export function admission(event, data, now = Date.now()) {
     publisher(transition.actor);
   if (!event.labels.some(enrolled) && !labels.some(enrolled) && !automatic)
     return 'run';
-  requireReview(labels.some(enrolled));
+  requireReview(
+    labels.some(enrolled) &&
+      pr.state === 'OPEN' &&
+      pr.headRefOid === event.head.sha &&
+      pr.baseRefName === event.base.ref,
+  );
   if (event.draft === true && pr.isDraft === true) return 'defer';
   requireReview(
     event.draft === false &&

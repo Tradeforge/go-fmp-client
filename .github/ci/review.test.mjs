@@ -210,3 +210,28 @@ test('removing the label after automatic Ready cannot downgrade a retry', () => 
   data.pullRequest.labels = connection();
   assert.throws(() => admission(event, data, now), /review/i);
 });
+
+test('ordinary CI preserves retries after a push, close or retarget for the same PR', () => {
+  const { event, data } = fixture();
+  const pr = data.pullRequest;
+  event.labels = [];
+  pr.labels = connection();
+  pr.timelineItems.nodes = [];
+  for (const change of [
+    { headRefOid: 'd'.repeat(40) },
+    { state: 'CLOSED' },
+    { baseRefName: 'maintenance' },
+  ]) {
+    assert.equal(
+      admission(event, { ...data, pullRequest: { ...pr, ...change } }, now),
+      'run',
+    );
+  }
+  for (const change of [{ number: 8 }, { headRepository: { databaseId: 8 } }]) {
+    assert.throws(
+      () =>
+        admission(event, { ...data, pullRequest: { ...pr, ...change } }, now),
+      /review/i,
+    );
+  }
+});
