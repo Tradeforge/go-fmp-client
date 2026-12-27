@@ -27,10 +27,17 @@ The reviewer checks drafts every 15 minutes. A later check verifies the
 reviewed commit, target branch, linked ticket and open feedback before
 marking the draft ready. Allow two cycles plus review time.
 
-In the PR timeline, look for the reviewer bot’s Ready event. Open the CI run
-started by that event. Check that **Review admission** passed, then **Lint**
-passed before **Run Go test** started on the reviewed commit. Skipped jobs
-do not confirm this transition.
+One commit can have two green CI runs. In GitHub Actions, open each run
+for the reviewed commit and compare the job results.
+
+| Run | Review admission | Lint | Run Go test |
+| --- | --- | --- | --- |
+| Enrolled draft awaiting review | Passed | Skipped | Skipped |
+| Successful run after automatic Ready | Passed | Passed | Passed |
+
+Find the reviewer bot’s Ready event in the PR timeline. In the run it
+started, verify that **Lint** passed before **Run Go test** started.
+Only the second row confirms that the Go tests ran and passed.
 
 If you push after automatic Ready, the first run can fail while review is
 pending. Wait for the reviewer bot’s CI authorization comment to show the
