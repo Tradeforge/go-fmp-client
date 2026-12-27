@@ -71,10 +71,32 @@ test('loads only the base verifier before handling PR code', () => {
   assert.match(check.run, /node .github\/ci\/review.mjs/);
   assert.equal(workflow.env?.TEST_FMP_API_KEY, undefined);
   assert.equal(review.env?.TEST_FMP_API_KEY, undefined);
-  assert.equal(lint.name, 'Lint');
-  assert.equal(go.name, 'Run Go test');
   assert.equal(lint.needs, 'review');
   assert.deepEqual(go.needs, ['review', 'lint']);
+});
+
+const names = (c) =>
+  [lint, go].map((job) =>
+    job.name.includes('${{') ? evaluate(job.name, c) : job.name,
+  );
+const required = ['Lint', 'Run Go test'];
+
+test('only the Ready run supplies required names on the same commit', () => {
+  const draft = context();
+  draft.github.event.action = 'opened';
+  draft.github.event.pull_request.draft = true;
+  draft.needs.review.outputs.decision = 'defer';
+  draft.needs.lint.result = 'skipped';
+  assert.deepEqual(names(draft), ['Deferred lint', 'Deferred Go tests']);
+  const ready = context();
+  assert.deepEqual(names(ready), required);
+  const checks = [...names(draft), ...names(ready)];
+  for (const name of required)
+    assert.equal(checks.filter((check) => check === name).length, 1);
+  draft.needs.review.result = 'failure';
+  assert.deepEqual(names(draft), required);
+  ready.needs.review.outputs.decision = 'defer';
+  assert.deepEqual(names(ready), required);
 });
 
 test('enrolled drafts defer both jobs and Ready requires successful lint before tests', () => {
@@ -109,6 +131,7 @@ for (const kind of ['unenrolled', 'fork', 'enrolled']) {
       if (kind === 'enrolled') c.needs.review.outputs.decision = 'defer';
       assert.equal(evaluate(review.if, c), String(kind !== 'fork'));
       const run = kind !== 'enrolled';
+      if (run) assert.deepEqual(names(c), required);
       assert.equal(evaluate(lint.if, c), String(run));
       c.needs.lint.result = run ? 'success' : 'skipped';
       assert.equal(evaluate(go.if, c), String(run));
@@ -120,9 +143,9 @@ for (const kind of ['unenrolled', 'fork', 'enrolled']) {
   );
 }
 
-for (const job of [lint, go]) {
+for (const [index, job] of [lint, go].entries()) {
   test(
-    job.name +
+    required[index] +
       ' stops before checkout on denied, missing or inherited evidence',
     () => {
       const guard = job.steps[0];
@@ -155,6 +178,7 @@ test('forks, other branches, main and releases keep ordinary checks', () => {
   for (const c of [fork, other, context('push'), context('release')]) {
     c.needs.review = { result: 'skipped', outputs: {} };
     assert.equal(evaluate(review.if, c), 'false');
+    assert.deepEqual(names(c), required);
     for (const job of [lint, go]) {
       assert.equal(evaluate(job.if, c), 'true');
       assert.equal(evaluate(job.steps[0].if, c), 'false');
