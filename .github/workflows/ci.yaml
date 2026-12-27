@@ -45,7 +45,9 @@ jobs:
           echo "attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
 
   lint:
-    name: Lint
+    name: >-
+      ${{ github.event.pull_request.draft && needs.review.result == 'success' &&
+          needs.review.outputs.decision == 'defer' && 'Deferred lint' || 'Lint' }}
     needs: review
     if: >-
       !cancelled() &&
@@ -83,7 +85,9 @@ jobs:
         with:
           version: v2.1.6
   test:
-    name: Run Go test
+    name: >-
+      ${{ github.event.pull_request.draft && needs.review.result == 'success' &&
+          needs.review.outputs.decision == 'defer' && 'Deferred Go tests' || 'Run Go test' }}
     needs: [review, lint]
     if: >-
       !cancelled() && (github.event_name != 'pull_request' || needs.lint.result == 'success')
