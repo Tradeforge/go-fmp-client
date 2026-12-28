@@ -29,11 +29,13 @@ marking the draft ready. Allow two cycles plus review time.
 
 One commit can have two green CI runs. On an enrolled draft, the required
 checks can still show as pending because the skipped jobs have different
-names. In GitHub Actions, compare the two runs for the reviewed commit.
+names. GitHub Actions can show the full name expression for a skipped job,
+including `needs.review`, instead of the short label. Compare the job
+results in both runs for the reviewed commit.
 
 | Run | Review admission | Lint job | Go test job |
 | --- | --- | --- | --- |
-| Enrolled draft awaiting review | Passed | Deferred lint (skipped) | Deferred Go tests (skipped) |
+| Enrolled draft awaiting review | Passed | Skipped | Skipped |
 | Successful run after automatic Ready | Passed | Lint (passed) | Run Go test (passed) |
 
 Find the reviewer bot’s Ready event in the PR timeline. In the run it

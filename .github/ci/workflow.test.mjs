@@ -92,9 +92,14 @@ test('only the Ready run supplies required names on the same commit', () => {
   assert.deepEqual(names(draft), ['Deferred lint', 'Deferred Go tests']);
   const ready = context();
   assert.deepEqual(names(ready), required);
-  const checks = [...names(draft), ...names(ready)];
-  for (const name of required)
-    assert.equal(checks.filter((check) => check === name).length, 1);
+  // GitHub can report the unevaluated expression for skipped jobs (BE-1901).
+  const literalNames = [lint, go].map((job) =>
+    job.name.replace(/^\$\{\{|\}\}$/g, '').trim(),
+  );
+  for (const skipped of [names(draft), literalNames]) {
+    const checks = [review.name, ...skipped, ...names(ready)];
+    assert.equal(new Set(checks).size, checks.length);
+  }
   draft.needs.review.result = 'failure';
   assert.deepEqual(names(draft), required);
   ready.needs.review.outputs.decision = 'defer';
