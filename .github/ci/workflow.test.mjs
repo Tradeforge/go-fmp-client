@@ -65,6 +65,8 @@ test('loads only the base verifier before handling PR code', () => {
     issues: 'read',
   });
   const [checkout, check] = review.steps;
+  assert.equal(checkout.with.path, 'trusted-base');
+  assert.equal(check['working-directory'], checkout.with.path);
   assert.equal(evaluate(checkout.with.ref, context()), 'base');
   assert.equal(checkout.with['persist-credentials'], false);
   assert.equal(checkout.with['sparse-checkout'], '.github/ci/review.mjs');
@@ -146,11 +148,51 @@ for (const kind of ['unenrolled', 'fork', 'enrolled']) {
 for (const [index, job] of [lint, go].entries()) {
   test(
     required[index] +
-      ' stops before checkout on denied, missing or inherited evidence',
+      ' allows ordinary retries but requires current authorization for enrolled PRs',
     () => {
-      const guard = job.steps[0];
+      const [guard, base, recheck, checkout] = job.steps;
+      assert.match(checkout.uses, /^actions\/checkout@/);
+      assert.equal(checkout.with['persist-credentials'], false);
       assert.match(guard.run, /exit 1/);
       const c = context();
+      assert.equal(evaluate(guard.if, c), 'false');
+      assert.deepEqual(job.permissions, review.permissions);
+      assert.equal(base.uses, review.steps[0].uses);
+      assert.deepEqual(base.with, review.steps[0].with);
+      assert.notEqual(base.with.path, checkout.with.path);
+      assert.equal(recheck['working-directory'], base.with.path);
+      assert.equal(checkout.with.path, undefined);
+      assert.equal(checkout.with['sparse-checkout'], undefined);
+      assert.deepEqual(recheck.env, review.steps[1].env);
+      assert.equal(
+        evaluate(base.if, c),
+        'true',
+        'load the trusted base even on the first attempt',
+      );
+      assert.equal(
+        evaluate(recheck.if, c),
+        'true',
+        'authorization may expire in the queue',
+      );
+
+      for (const [result, allowed] of [
+        ['run', true],
+        ['defer', false],
+        ['unknown', false],
+        ['', false],
+        ['error', false],
+      ]) {
+        const script =
+          'node() { [[ "$*" == ".github/ci/review.mjs" ]] || return 2; if [[ "$RESULT" == error ]]; then echo run; return 1; fi; echo "$RESULT"; }\n' +
+          recheck.run;
+        const status = spawnSync('bash', ['-e', '-c', script], {
+          env: { RESULT: result },
+        }).status;
+        assert.equal(status === 0, allowed, 'fresh decision: ' + result);
+      }
+      c.needs.review.outputs.attempt = '1';
+      assert.equal(evaluate(base.if, c), 'true');
+      assert.equal(evaluate(recheck.if, c), 'true');
       assert.equal(evaluate(guard.if, c), 'false');
       for (const result of ['failure', 'skipped', 'cancelled']) {
         c.needs.review.result = result;
@@ -159,7 +201,9 @@ for (const [index, job] of [lint, go].entries()) {
       c.needs.review.result = 'success';
       for (const outputs of [
         {},
-        { decision: 'run', attempt: '1' },
+        { decision: 'defer', attempt: '1' },
+        { decision: 'run' },
+        { decision: 'unknown', attempt: '2' },
         { decision: 'defer', attempt: '2' },
       ]) {
         c.needs.review.outputs = outputs;
@@ -181,7 +225,8 @@ test('forks, other branches, main and releases keep ordinary checks', () => {
     assert.deepEqual(names(c), required);
     for (const job of [lint, go]) {
       assert.equal(evaluate(job.if, c), 'true');
-      assert.equal(evaluate(job.steps[0].if, c), 'false');
+      for (const step of job.steps.slice(0, 3))
+        assert.equal(evaluate(step.if, c), 'false');
     }
   }
 });

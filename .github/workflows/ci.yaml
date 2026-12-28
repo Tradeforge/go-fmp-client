@@ -16,7 +16,7 @@ concurrency:
 jobs:
   review:
     name: Review admission
-    if: >-
+    if: &same-repo-pr >-
       github.event_name == 'pull_request' &&
       github.event.pull_request.base.ref == 'main' &&
       github.event.pull_request.head.repo.id == github.event.repository.id
@@ -31,12 +31,14 @@ jobs:
       attempt: ${{ steps.verify.outputs.attempt }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
+        with: &base-verifier
+          path: trusted-base
           ref: ${{ github.event.pull_request.base.sha }}
           sparse-checkout: .github/ci/review.mjs
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - id: verify
+        working-directory: trusted-base
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
@@ -56,8 +58,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pull-requests: read
+      issues: read
     steps:
-      # A partial retry can inherit a successful review from an earlier attempt.
       - &require-review
         name: Require current review admission
         if: >-
@@ -65,12 +68,28 @@ jobs:
           github.event.pull_request.base.ref == 'main' &&
           github.event.pull_request.head.repo.id == github.event.repository.id &&
           (needs.review.result != 'success' || needs.review.outputs.decision != 'run' ||
-           needs.review.outputs.attempt != github.run_attempt)
+           !needs.review.outputs.attempt)
         run: |
-          echo "::error::This attempt lacks review authorization. If main advanced, update the branch first. Wait for authorization on the current commit and select Re-run all jobs on its latest run."
+          echo "::error::This run lacks review authorization. Wait for authorization and select Re-run all jobs."
           exit 1
+      - &trusted-base
+        name: Load trusted base verifier
+        if: *same-repo-pr
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: *base-verifier
+      - &live-review
+        name: Recheck live enrollment and authorization
+        if: *same-repo-pr
+        working-directory: trusted-base
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          decision=$(node .github/ci/review.mjs)
+          test "$decision" = run
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Test review admission and workflow conditions
         working-directory: .github/ci
         run: |
@@ -94,10 +113,16 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pull-requests: read
+      issues: read
     steps:
       - *require-review
+      - *trusted-base
+      - *live-review
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Go test cache
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:

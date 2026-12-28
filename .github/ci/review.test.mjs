@@ -97,6 +97,10 @@ test('defers enrolled drafts and keeps ordinary CI for unenrolled PRs and forks'
   event.labels = [];
   data.pullRequest.labels = connection();
   assert.equal(admission(event, data, now), 'run');
+  data.pullRequest.labels = connection(label);
+  assert.equal(admission(event, data, now), 'defer');
+  event.draft = data.pullRequest.isDraft = false;
+  assert.throws(() => admission(event, data, now), /review/i);
 });
 
 for (const [reason, change] of Object.entries({
@@ -166,7 +170,8 @@ for (const [reason, change] of Object.entries({
 }
 test('rejects expired or future evidence', () => {
   const { event, data } = fixture();
-  for (const time of [now - 1, now + 3600000])
+  assert.equal(admission(event, data, now + 3599999), 'run');
+  for (const time of [now + 3600000, now - 1])
     assert.throws(() => admission(event, data, time), /review/i);
 });
 
@@ -176,23 +181,70 @@ test('uses the PR number and rejects partial API data and HTTP errors', async ()
   const response = { data: { repository: data } };
   const request = async (url, options) => {
     assert.equal(url, 'https://api.github.com/graphql');
-    assert.deepEqual(JSON.parse(options.body).variables, { number: 7 });
+    const { query, variables } = JSON.parse(options.body);
+    assert.ok(
+      query.includes(
+        'repository(owner:"Tradeforge", name:"go-fmp-client")',
+      ),
+    );
+    assert.deepEqual(variables, { number: 7 });
     return Response.json(response);
   };
   assert.equal(await verify(event, 'fixture', request), 'defer');
+  for (const [errors, category] of [
+    [[{ type: 'FORBIDDEN', message: 'private' }], 'FORBIDDEN'],
+    [[{ extensions: { code: 'RATE_LIMITED' } }], 'RATE_LIMITED'],
+    [[{ type: 'private', message: 'partial' }], 'UNKNOWN'],
+    [{ message: 'malformed' }, 'UNKNOWN'],
+  ]) {
+    await assert.rejects(
+      verify(event, 'fixture', async () =>
+        Response.json({ ...response, errors }),
+      ),
+      { message: `GitHub review query failed (GraphQL ${category})` },
+    );
+  }
   await assert.rejects(
-    verify(event, 'fixture', async () =>
-      Response.json({ ...response, errors: [{ message: 'partial' }] }),
+    verify(
+      event,
+      'fixture',
+      async () =>
+        new Response('private', { status: 403, statusText: 'private' }),
     ),
-    /review/i,
+    { message: 'GitHub review query failed (HTTP 403)' },
   );
   await assert.rejects(
-    verify(event, 'fixture', async () =>
-      Response.json(response, { status: 403 }),
-    ),
-    /review/i,
+    verify(event, 'fixture', async () => new Response('private')),
+    { message: 'GitHub review query returned invalid JSON' },
   );
 });
+
+for (const [reason, change] of Object.entries({
+  'wrong base ID on a fork': (event) => {
+    event.head.repo = { id: 8, full_name: 'other/fork' };
+    event.base.repo = { ...repo, id: repo.id + 1 };
+  },
+  'wrong base name on another branch': (event) => {
+    event.base.ref = 'maintenance';
+    event.base.repo = { ...repo, full_name: 'Tradeforge/other' };
+  },
+  'invalid head ID': (event) => {
+    event.head.repo = { ...repo, id: String(repo.id) };
+  },
+})) {
+  test(
+    'rejects webhook before ordinary CI or API access: ' + reason,
+    async () => {
+      const { event } = fixture();
+      change(event);
+      const unexpected = () => assert.fail('unexpected API request');
+      await assert.rejects(
+        verify(event, '', unexpected),
+        /Review authorization unavailable/,
+      );
+    },
+  );
+}
 
 test('forks and other target branches do not query private review state', async () => {
   const { event } = fixture();

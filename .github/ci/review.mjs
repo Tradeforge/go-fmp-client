@@ -163,10 +163,33 @@ export async function verify(event, token, request = fetch) {
     body: JSON.stringify({ query, variables: { number: event.number } }),
     signal: AbortSignal.timeout(20000),
   });
-  requireReview(response.ok);
-  const result = await response.json();
-  requireReview(!result.errors?.length);
-  return admission(event, result.data?.repository);
+  if (!response.ok)
+    throw new Error(`GitHub review query failed (HTTP ${response.status})`);
+  let result;
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error('GitHub review query returned invalid JSON');
+  }
+  if (
+    result?.errors != null &&
+    (!Array.isArray(result.errors) || result.errors.length > 0)
+  ) {
+    const first = result.errors[0];
+    const code = first?.type ?? first?.extensions?.code;
+    const category = [
+      'FORBIDDEN',
+      'UNAUTHORIZED',
+      'NOT_FOUND',
+      'RATE_LIMITED',
+      'INTERNAL',
+      'GRAPHQL_VALIDATION_FAILED',
+    ].includes(code)
+      ? code
+      : 'UNKNOWN';
+    throw new Error(`GitHub review query failed (GraphQL ${category})`);
+  }
+  return admission(event, result?.data?.repository);
 }
 
 if (
