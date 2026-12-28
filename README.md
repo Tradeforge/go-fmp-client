@@ -43,8 +43,12 @@ Only the second row confirms that the Go tests ran and passed.
 If you push after automatic Ready, the first run can fail while review is
 pending. Wait for the reviewer bot’s CI authorization comment to show the
 new commit and an unexpired timestamp. Choose **Re-run all jobs** on that
-commit. Retrying only failed jobs can reuse an earlier admission and will
-stop before checkout. If authorization expires, wait for the next refresh.
+commit. If authorization expires, wait for the next refresh.
+
+**Re-run failed jobs** works for ordinary PRs. Before checking out PR
+code, each job targeting `main` from this repository rechecks enrollment
+and authorization, even on the first attempt. If authorization expires
+while a job waits for a runner or lint, the job stops before checkout.
 
 If `main` advanced after the run started, a retry still uses the original
 base commit. Update your branch with the latest `main` or push a new commit
